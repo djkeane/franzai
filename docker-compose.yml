@@ -1,0 +1,64 @@
+version: "3.9"
+
+services:
+
+  # ── Ollama LLM szerver ─────────────────────────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: franzai-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:11434/api/tags || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  # ── FranzAI terminál asszisztens ───────────────────────────────────────
+  franz:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: franzai
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      FRANZ_DIR: /app/data
+      PYTHONUNBUFFERED: "1"
+      # Ollama URL a compose hálózaton belül
+      OLLAMA_URL: "http://ollama:11434"
+    volumes:
+      - franz_data:/app/data
+      - ./config:/app/config:ro
+      - ./plugins:/app/plugins:ro
+    stdin_open: true
+    tty: true
+    # Saját hálózat
+    networks:
+      - franznet
+
+  # (opcionális) Portainer a Docker menedzsmenthez
+  # portainer:
+  #   image: portainer/portainer-ce:latest
+  #   ports:
+  #     - "9000:9000"
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock
+  #     - portainer_data:/data
+
+volumes:
+  ollama_data:
+    driver: local
+  franz_data:
+    driver: local
+
+networks:
+  franznet:
+    driver: bridge

@@ -1,0 +1,53 @@
+repos:
+  # ── ruff: gyors Python linter + import sorter ──────────────────────────
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.4.4
+    hooks:
+      - id: ruff
+        name: ruff (linter)
+        args: [--fix, --exit-non-zero-on-fix]
+        types_or: [python, pyi]
+
+      - id: ruff-format
+        name: ruff-format (formatter check)
+        types_or: [python, pyi]
+
+  # ── black: kódformázó ──────────────────────────────────────────────────
+  - repo: https://github.com/psf/black
+    rev: 24.4.2
+    hooks:
+      - id: black
+        name: black (formatter)
+        language_version: python3.11
+        args: [--line-length=100]
+
+  # ── pytest: csak a megváltozott Python fájlok tesztelése ──────────────
+  - repo: local
+    hooks:
+      - id: pytest-changed
+        name: pytest (changed Python files)
+        language: system
+        entry: python -m pytest
+        args:
+          - tests/unit/
+          - --tb=short
+          - -q
+          - --no-header
+        types: [python]
+        pass_filenames: false
+        always_run: false
+        # Csak akkor fut, ha src/ vagy tests/ fájlok változtak
+        files: ^(src|tests)/.*\.py$
+
+  # ── trailing whitespace + EOF fixek ───────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+        args: [--unsafe]
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: debug-statements
+        types: [python]
